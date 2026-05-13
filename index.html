@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Replan & AddPaper Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ── Variables ── */
+:root{
+  --blue:#0078d4;--blue2:#106ebe;--blue-bg:#eff6fc;
+  --red:#c42b1c;--red-bg:#fde7e9;
+  --green:#107c10;--green-bg:#dff6dd;
+  --yellow:#835c00;--yellow-bg:#fff4ce;
+  --orange:#ca5010;
+  --g0:#ffffff;--g1:#faf9f8;--g2:#f3f2f1;--g3:#edebe9;
+  --g4:#d2d0ce;--g5:#a19f9d;--g6:#605e5c;--g7:#323130;--g9:#201f1e;
+  --sh0:0 1px 3px rgba(0,0,0,.08);--sh1:0 2px 8px rgba(0,0,0,.1);--sh2:0 4px 16px rgba(0,0,0,.13);
+  --r:6px;--r2:4px;
+  --font:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',sans-serif;
+  --hdr-h:120px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:14px;}
+body{font-family:var(--font);background:var(--g2);color:var(--g7);min-height:100vh;}
+button,input,select{font-family:var(--font);}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:var(--g4);border-radius:3px;}
+
+/* ── Header ── */
+.hdr{background:var(--g0);border-bottom:1px solid var(--g3);padding:0 20px;position:sticky;top:0;z-index:300;box-shadow:var(--sh0);}
+.hdr-top{display:flex;align-items:center;gap:10px;padding:8px 0 7px;border-bottom:1px solid var(--g3);}
+.logo{width:30px;height:30px;background:var(--blue);border-radius:5px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;flex-shrink:0;}
+.hdr-ttl{font-size:14px;font-weight:600;color:var(--g9);}
+.hdr-sub{font-size:10px;color:var(--g5);margin-top:1px;}
+.hdr-acts{margin-left:auto;display:flex;gap:6px;align-items:center;}
+
+/* ── Filter Bar ── */
+.fbar{display:flex;align-items:flex-end;gap:8px;padding:6px 0 5px;flex-wrap:wrap;}
+.fg{display:flex;flex-direction:column;gap:2px;}
+.fg label{font-size:9px;color:var(--g5);text-transform:uppercase;letter-spacing:.05em;font-weight:600;}
+.fs,.fi{background:var(--g0);border:1px solid var(--g4);color:var(--g7);padding:4px 8px;border-radius:var(--r2);font-size:11px;transition:border-color .15s;}
+.fs{min-width:80px;cursor:pointer;}
+.fi{width:110px;}
+.fs:focus,.fi:focus{outline:none;border-color:var(--blue);}
+
+/* Type toggle */
+.type-tog{display:flex;border:1px solid var(--g4);border-radius:var(--r2);overflow:hidden;}
+.tt{padding:4px 11px;font-size:11px;background:var(--g0);border:none;color:var(--g5);cursor:pointer;transition:all .15s;white-space:nowrap;}
+.tt:not(:last-child){border-right:1px solid var(--g4);}
+.tt.on{background:var(--blue);color:#fff;}
+
+/* Btn */
+.btn{padding:4px 11px;border-radius:var(--r2);font-size:11px;border:1px solid var(--g4);background:var(--g0);color:var(--g6);cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn:hover{border-color:var(--blue);color:var(--blue);}
+.btn.pri{background:var(--blue);color:#fff;border-color:var(--blue);}
+.btn.pri:hover{background:var(--blue2);}
+.btn.sm{padding:3px 8px;font-size:10px;}
+.btn.del{color:var(--red);}
+.btn.del:hover{border-color:var(--red);background:var(--red-bg);}
+
+/* Multi-select */
+.msd{position:relative;}
+.msd-btn{background:var(--g0);border:1px solid var(--g4);color:var(--g7);padding:4px 8px;border-radius:var(--r2);font-size:11px;min-width:110px;display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;transition:border-color .15s;text-align:left;}
+.msd-btn:hover,.msd-btn.open{border-color:var(--blue);}
+.msd-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px;}
+.msd-cnt{background:var(--blue);color:#fff;font-size:9px;font-weight:700;border-radius:10px;padding:1px 5px;}
+.msd-panel{position:absolute;top:calc(100% + 3px);left:0;min-width:190px;background:var(--g0);border:1px solid var(--g3);border-radius:var(--r);box-shadow:var(--sh2);z-index:600;display:none;flex-direction:column;}
+.msd-panel.open{display:flex;}
+.msd-srch{padding:6px 7px;border-bottom:1px solid var(--g3);}
+.msd-srch input{width:100%;border:1px solid var(--g3);border-radius:3px;padding:3px 7px;font-size:11px;outline:none;font-family:var(--font);}
+.msd-srch input:focus{border-color:var(--blue);}
+.msd-acts{display:flex;gap:4px;padding:4px 7px;border-bottom:1px solid var(--g3);}
+.msd-acts button{font-size:10px;padding:2px 6px;border-radius:3px;cursor:pointer;background:none;border:1px solid var(--g3);color:var(--g5);}
+.msd-acts button:hover{color:var(--blue);border-color:var(--blue);}
+.msd-list{max-height:200px;overflow-y:auto;padding:3px 0;}
+.msd-item{display:flex;align-items:center;gap:7px;padding:5px 10px;cursor:pointer;font-size:11px;transition:background .1s;}
+.msd-item:hover{background:var(--g1);}
+.msd-item input[type=checkbox]{accent-color:var(--blue);width:13px;height:13px;cursor:pointer;flex-shrink:0;}
+
+/* Chips */
+.chips{display:flex;gap:5px;flex-wrap:wrap;padding:3px 0 5px;min-height:0;}
+.chip{display:flex;align-items:center;gap:3px;background:var(--blue-bg);color:var(--blue);border:1px solid rgba(0,120,212,.25);border-radius:20px;padding:2px 8px;font-size:10px;}
+.chip-x{background:none;border:none;color:var(--blue);font-size:13px;line-height:1;padding:0;cursor:pointer;opacity:.7;}
+.chip-x:hover{opacity:1;}
+
+/* ── Layout ── */
+.layout{display:grid;grid-template-columns:1fr 272px;gap:14px;padding:14px 20px;max-width:1680px;margin:0 auto;align-items:start;}
+.main{display:flex;flex-direction:column;gap:12px;}
+.sidebar{display:flex;flex-direction:column;gap:10px;position:sticky;top:calc(var(--hdr-h) + 10px);}
+
+/* ── Cards ── */
+.card{background:var(--g0);border:1px solid var(--g3);border-radius:var(--r);box-shadow:var(--sh0);}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 13px 8px;border-bottom:1px solid var(--g3);}
+.card-ttl{font-size:12px;font-weight:600;color:var(--g7);}
+.card-sub{font-size:10px;color:var(--g5);margin-top:1px;}
+.card-body{padding:12px;}
+
+/* ── Sidebar Cards ── */
+.sc{background:var(--g0);border:1px solid var(--g3);border-radius:var(--r);padding:12px 13px;box-shadow:var(--sh0);}
+.sc-lbl{font-size:9px;color:var(--g5);text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:5px;}
+.sc-val{font-size:20px;font-weight:700;color:var(--g9);line-height:1.1;font-variant-numeric:tabular-nums;}
+.sc-val.blue{color:var(--blue);}
+.sc-val.red{color:var(--red);}
+.sc-val.yellow{color:var(--yellow);}
+.sc-sub{font-size:10px;color:var(--g5);margin-top:4px;line-height:1.4;}
+.sc-badge{display:inline-flex;align-items:center;gap:2px;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:600;margin-top:5px;}
+.b-over{background:var(--red-bg);color:var(--red);}
+.b-under{background:var(--green-bg);color:var(--green);}
+
+/* ── Chart ── */
+.chart-wrap{position:relative;}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* ── Empty / Loading ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 20px;text-align:center;gap:10px;}
+.empty-ico{font-size:36px;}
+.empty-ttl{font-size:15px;font-weight:600;color:var(--g6);}
+.empty-sub{font-size:12px;color:var(--g5);max-width:340px;line-height:1.6;}
+.spinner{width:26px;height:26px;border:3px solid var(--g3);border-top-color:var(--blue);border-radius:50%;animation:spin .65s linear infinite;margin:0 auto 10px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.prog-bar{background:var(--g3);border-radius:10px;height:5px;width:200px;margin:6px auto;overflow:hidden;}
+.prog-fill{height:100%;background:var(--blue);border-radius:10px;transition:width .3s;}
+.prog-msg{font-size:11px;color:var(--g5);}
+
+/* ── Table ── */
+.tbl-toolbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--g3);flex-wrap:wrap;}
+.srch-wrap{display:flex;align-items:center;background:var(--g1);border:1px solid var(--g3);border-radius:var(--r2);overflow:hidden;flex:1;max-width:280px;}
+.srch-wrap input{background:none;border:none;padding:4px 9px;font-size:11px;flex:1;outline:none;color:var(--g7);}
+.srch-wrap button{background:none;border:none;color:var(--g5);padding:0 7px;cursor:pointer;font-size:13px;}
+.tbl-cnt{font-size:10px;color:var(--g5);}
+.tw{overflow-x:auto;max-height:400px;overflow-y:auto;}
+table{width:100%;border-collapse:collapse;font-size:11px;}
+th{background:var(--g1);color:var(--g5);padding:6px 9px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.04em;font-weight:700;position:sticky;top:0;cursor:pointer;user-select:none;border-bottom:1px solid var(--g3);white-space:nowrap;transition:color .15s;}
+th:hover{color:var(--blue);}
+th.sa::after{content:' ↑';color:var(--blue);}
+th.sd::after{content:' ↓';color:var(--blue);}
+td{padding:5px 9px;border-bottom:1px solid var(--g3);white-space:nowrap;color:var(--g7);}
+tr:hover td{background:var(--g1);}
+tr.rh td{background:rgba(196,43,28,.04);}
+tr.rh:hover td{background:rgba(196,43,28,.08);}
+tr.rn td{background:rgba(131,92,0,.04);}
+tr.rn:hover td{background:rgba(131,92,0,.09);}
+.bhi{display:inline-flex;align-items:center;background:var(--red-bg);color:var(--red);border:1px solid rgba(196,43,28,.25);border-radius:3px;font-size:8px;font-weight:700;padding:1px 4px;margin-left:3px;vertical-align:middle;}
+.bnw{display:inline-flex;align-items:center;background:var(--yellow-bg);color:var(--yellow);border:1px solid rgba(131,92,0,.25);border-radius:3px;font-size:8px;font-weight:700;padding:1px 4px;margin-left:3px;vertical-align:middle;}
+.btp{display:inline-block;border-radius:3px;font-size:8px;padding:1px 4px;margin-left:3px;vertical-align:middle;}
+.btp.rp{background:var(--blue-bg);color:var(--blue);}
+.btp.ap{background:var(--green-bg);color:var(--green);}
+tfoot td{font-weight:700;background:var(--g2);border-top:1px solid var(--g4);color:var(--g7);}
+.tr{text-align:right;font-variant-numeric:tabular-nums;}
+mark.hl{background:rgba(0,120,212,.18);border-radius:2px;padding:0 1px;}
+.tdhi{color:var(--red);font-weight:600;}
+
+/* ── Modal ── */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:900;display:flex;align-items:center;justify-content:center;}
+.ov.hid{display:none;}
+.modal{background:var(--g0);border-radius:8px;padding:22px;width:500px;max-width:95vw;max-height:92vh;overflow-y:auto;box-shadow:var(--sh2);}
+.modal-ttl{font-size:15px;font-weight:600;margin-bottom:3px;}
+.modal-sub{font-size:11px;color:var(--g5);margin-bottom:14px;}
+.stabs{display:flex;border-bottom:1px solid var(--g3);margin-bottom:14px;}
+.stab{padding:6px 14px;font-size:12px;cursor:pointer;color:var(--g5);background:none;border:none;border-bottom:2px solid transparent;transition:all .15s;}
+.stab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600;}
+.spane{display:none;flex-direction:column;gap:9px;}
+.spane.on{display:flex;}
+.gs-sec{border-bottom:1px solid var(--g3);padding-bottom:10px;margin-bottom:4px;}
+.gs-lbl{font-size:10px;font-weight:600;color:var(--g6);margin-bottom:4px;}
+.src-in{width:100%;border:1px solid var(--g3);border-radius:var(--r2);padding:6px 9px;font-size:11px;font-family:var(--font);outline:none;transition:border-color .15s;}
+.src-in:focus{border-color:var(--blue);}
+.src-hint{font-size:10px;color:var(--g5);line-height:1.5;}
+.dz{border:2px dashed var(--g4);border-radius:var(--r);padding:28px 14px;text-align:center;cursor:pointer;transition:all .2s;}
+.dz:hover,.dz.ov2{border-color:var(--blue);background:var(--blue-bg);}
+.dz-ico{font-size:28px;margin-bottom:7px;}
+.dz p{font-size:11px;color:var(--g5);}
+.modal-ftr{display:flex;justify-content:flex-end;gap:7px;margin-top:14px;}
+.mst{font-size:11px;min-height:15px;margin-top:4px;}
+.tgt-tbl{width:100%;border-collapse:collapse;font-size:11px;}
+.tgt-tbl th{background:var(--g2);padding:5px 9px;text-align:left;font-size:9px;color:var(--g5);text-transform:uppercase;border-bottom:1px solid var(--g3);}
+.tgt-tbl td{padding:4px 9px;border-bottom:1px solid var(--g3);}
+.tgt-in{width:100%;border:1px solid var(--g3);border-radius:3px;padding:3px 5px;font-size:11px;font-family:var(--font);text-align:right;outline:none;}
+.tgt-in:focus{border-color:var(--blue);}
+.yr-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;}
+@media(max-width:900px){.layout{grid-template-columns:1fr;}.chart-grid{grid-template-columns:1fr;}.sidebar{position:static;}}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header class="hdr" id="hdrEl">
+  <div class="hdr-top">
+    <div class="logo">RP</div>
+    <div>
+      <div class="hdr-ttl">Replan &amp; AddPaper Dashboard</div>
+      <div class="hdr-sub" id="dataInfo">ยังไม่มีข้อมูล — กด "โหลดข้อมูล" เพื่อเริ่มต้น</div>
+    </div>
+    <div class="hdr-acts">
+      <button class="btn" onclick="openSrc()">📁 โหลดข้อมูล</button>
+      <button class="btn" onclick="openTgt()">🎯 ตั้ง Target</button>
+    </div>
+  </div>
+  <div class="fbar">
+    <div class="fg"><label>ประเภท</label>
+      <div class="type-tog">
+        <button class="tt on" onclick="setType('all',this)">ทั้งหมด</button>
+        <button class="tt" onclick="setType('replan',this)">Replan</button>
+        <button class="tt" onclick="setType('addpaper',this)">AddPaper</button>
+      </div>
+    </div>
+    <div class="fg"><label>ปี</label>
+      <div class="msd" id="msd-year">
+        <button class="msd-btn" onclick="toggleMSD('year',event)"><span class="msd-txt" id="msd-year-txt">ทั้งหมด</span><span>▾</span></button>
+        <div class="msd-panel" id="msd-year-panel">
+          <div class="msd-srch"><input type="text" placeholder="ค้นหา..." oninput="renderMSD('year',this.value)"></div>
+          <div class="msd-acts"><button onclick="allMSD('year')">ทั้งหมด</button><button onclick="clrMSD('year')">ล้าง</button></div>
+          <div class="msd-list" id="msd-year-list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="fg"><label>เดือน</label>
+      <div class="msd" id="msd-month">
+        <button class="msd-btn" onclick="toggleMSD('month',event)"><span class="msd-txt" id="msd-month-txt">ทั้งหมด</span><span>▾</span></button>
+        <div class="msd-panel" id="msd-month-panel">
+          <div class="msd-srch"><input type="text" placeholder="ค้นหา..." oninput="renderMSD('month',this.value)"></div>
+          <div class="msd-acts"><button onclick="allMSD('month')">ทั้งหมด</button><button onclick="clrMSD('month')">ล้าง</button></div>
+          <div class="msd-list" id="msd-month-list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="fg"><label>วันที่เริ่ม</label><input type="date" class="fi" id="fFrom" onchange="applyF()"></div>
+    <div class="fg"><label>วันที่สิ้นสุด</label><input type="date" class="fi" id="fTo" onchange="applyF()"></div>
+    <div class="fg"><label>แผนก</label>
+      <div class="msd" id="msd-dept">
+        <button class="msd-btn" onclick="toggleMSD('dept',event)"><span class="msd-txt" id="msd-dept-txt">ทั้งหมด</span><span>▾</span></button>
+        <div class="msd-panel" id="msd-dept-panel">
+          <div class="msd-srch"><input type="text" placeholder="ค้นหา..." oninput="renderMSD('dept',this.value)"></div>
+          <div class="msd-acts"><button onclick="allMSD('dept')">ทั้งหมด</button><button onclick="clrMSD('dept')">ล้าง</button></div>
+          <div class="msd-list" id="msd-dept-list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="fg"><label>เครื่องจักร</label>
+      <div class="msd" id="msd-mach">
+        <button class="msd-btn" onclick="toggleMSD('mach',event)"><span class="msd-txt" id="msd-mach-txt">ทั้งหมด</span><span>▾</span></button>
+        <div class="msd-panel" id="msd-mach-panel">
+          <div class="msd-srch"><input type="text" placeholder="ค้นหา..." oninput="renderMSD('mach',this.value)"></div>
+          <div class="msd-acts"><button onclick="allMSD('mach')">ทั้งหมด</button><button onclick="clrMSD('mach')">ล้าง</button></div>
+          <div class="msd-list" id="msd-mach-list"></div>
+        </div>
+      </div>
+    </div>
+    <button class="btn del sm" onclick="resetF()" style="align-self:flex-end;margin-bottom:2px">✕ ล้าง Filter</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<!-- ═══ LAYOUT ═══ -->
+<div class="layout">
+  <main class="main" id="main">
+    <div class="card">
+      <div class="empty">
+        <div class="empty-ico">📊</div>
+        <div class="empty-ttl">ยังไม่มีข้อมูล</div>
+        <div class="empty-sub">คลิก "โหลดข้อมูล" เพื่อเชื่อมต่อ Google Sheets หรืออัปโหลดไฟล์ Excel</div>
+        <button class="btn pri" onclick="openSrc()" style="margin-top:6px">📁 โหลดข้อมูล</button>
+      </div>
+    </div>
+  </main>
+  <aside class="sidebar">
+    <div class="sc">
+      <div class="sc-lbl">Total Value</div>
+      <div class="sc-val blue" id="sc-total">—</div>
+      <div class="sc-sub" id="sc-total-sub">บาท</div>
+      <div id="sc-total-badge"></div>
+    </div>
+    <div class="sc">
+      <div class="sc-lbl">Avg. ปีก่อน (คงตัว)</div>
+      <div class="sc-val">539,207</div>
+      <div class="sc-sub">บาท / เดือน</div>
+    </div>
+    <div class="sc">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+        <div class="sc-lbl" style="margin:0">Target (ช่วงที่เลือก)</div>
+        <button class="btn sm" onclick="openTgt()">แก้ไข</button>
+      </div>
+      <div class="sc-val blue" id="sc-target">—</div>
+      <div class="sc-sub" id="sc-target-sub">ยังไม่ได้ตั้งค่า</div>
+    </div>
+    <div class="sc">
+      <div class="sc-lbl">จำนวนงาน</div>
+      <div class="sc-val" id="sc-count">—</div>
+      <div class="sc-sub" id="sc-count-sub"></div>
+    </div>
+    <div class="sc">
+      <div class="sc-lbl">งานมูลค่า ≥ 5,000 บาท</div>
+      <div class="sc-val red" id="sc-high">—</div>
+      <div class="sc-sub" id="sc-high-sub"></div>
+    </div>
+    <div class="sc">
+      <div class="sc-lbl">ยังไม่ Present</div>
+      <div class="sc-val yellow" id="sc-new">—</div>
+      <div class="sc-sub" id="sc-new-sub"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- ═══ MODAL: DATA SOURCE ═══ -->
+<div class="ov hid" id="srcOv">
+  <div class="modal">
+    <div class="modal-ttl">📁 โหลดข้อมูล</div>
+    <div class="modal-sub">เชื่อมต่อ Google Sheets หรืออัปโหลดไฟล์ Excel</div>
+    <div class="stabs">
+      <button class="stab on" onclick="srcTab('gs',this)">Google Sheets</button>
+      <button class="stab" onclick="srcTab('xl',this)">Excel Upload</button>
+    </div>
+    <div class="spane on" id="sp-gs">
+      <div class="gs-sec">
+        <div class="gs-lbl">📋 Replan — Apps Script URL</div>
+        <input type="text" class="src-in" id="gsRp" placeholder="https://script.google.com/macros/s/...">
+      </div>
+      <div class="gs-sec">
+        <div class="gs-lbl">📄 AddPaper — Apps Script URL</div>
+        <input type="text" class="src-in" id="gsAp" placeholder="https://script.google.com/macros/s/...">
+      </div>
+      <div class="src-hint">💡 Deploy Apps Script → Web App (Anyone) แล้ว copy URL มาวาง</div>
+      <div class="mst" id="gs-st" style="color:var(--blue)"></div>
+      <div class="modal-ftr">
+        <button class="btn" onclick="closeSrc()">ยกเลิก</button>
+        <button class="btn pri" onclick="loadGS()">⏬ โหลดจาก GS</button>
+      </div>
+    </div>
+    <div class="spane" id="sp-xl">
+      <div class="dz" id="dz" onclick="document.getElementById('xlf').click()"
+           ondragover="dzOver(event)" ondragleave="dzLeave()" ondrop="dzDrop(event)">
+        <div class="dz-ico">📂</div>
+        <p>ลากไฟล์ .xlsx มาวางที่นี่ หรือคลิกเพื่อเลือก</p>
+        <p style="margin-top:5px;font-size:10px">ต้องมี sheet <strong>Replan</strong> และ/หรือ <strong>apall</strong></p>
+      </div>
+      <input type="file" id="xlf" accept=".xlsx,.xls" style="display:none" onchange="readXL(this)">
+      <div class="mst" id="xl-st" style="color:var(--green)"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: TARGET ═══ -->
+<div class="ov hid" id="tgtOv">
+  <div class="modal">
+    <div class="modal-ttl">🎯 ตั้งค่า Monthly Target</div>
+    <div class="modal-sub">ตั้งค่า target รายเดือน (บาท) — ระบบบันทึกไว้ใน browser อัตโนมัติ</div>
+    <div class="yr-tabs" id="yrTabs"></div>
+    <div id="tgtGrid"></div>
+    <div class="modal-ftr">
+      <button class="btn" onclick="closeTgt()">ปิด</button>
+      <button class="btn pri" onclick="saveTgt()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════
+//  MACHINE → DEPT (machines.csv)
+// ══════════════════════════════
+const MDEPT={
+  'BI01':'PR1','BI201':'PR2','BM':'TDC','BT01':'CON1',
+  'CA01':'CON1','CA02':'CON1','CA03':'CON1','CM':'TDC',
+  'DC04':'CON1','DC05':'CON1','DC06':'CON1','DC09':'CON1',
+  'DC10':'CON1','DC12':'CON1','DC13':'CON1','DC14':'CON1',
+  'DC15':'CON1','DC16':'CON1',
+  'DC201':'CON2','DC202':'CON2','DC203':'CON2','DC204':'CON2','DC205':'CON2','DC206':'CON2',
+  'F3':'F3','FM201':'CON2',
+  'GF01':'GL','GH':'GL','GL01':'GL','GL02':'GL','GL03':'GL','GL04':'GL','GL05':'GL',
+  'GL10':'GL','GL11':'GL','GL12':'GL','GL13':'GL','GL14':'GL',
+  'GL201':'CON2','GL202':'CON2','GL203':'CON2','GL204':'CON2','GL205':'CON2',
+  'GL206':'CON2','GL207':'CON2','GL208':'CON2',
+  'GPF1':'GL','GPF2':'CON2','GP':'GL',
+  'GS05':'PE','GS202':'PR2','GS301':'TDC','GSB301':'TDC',
+  'HS02':'CON1','HS04':'CON1','HS201':'CON2',
+  'INKF1':'GL','IS01':'PR1','IS02':'PR1','IS201':'PR2','IS202':'PR2',
+  'LA01':'CON1','LA02':'CON1','LA03':'CON1','LA05':'CON1',
+  'MM301':'TDC','MSTF1':'CON1','MSTF2':'CON2',
+  'PCH301':'TDC','PCH302':'TDC','PL301':'TDC','PL302':'TDC','PL303':'TDC',
+  'PRT03':'PR1','PRT05':'PR1','PRT08':'PR1','PRT09':'PR1','PRT10':'PR1',
+  'PRT15':'PR1','PRT16':'PR1','PRT17':'PR1',
+  'PRT201':'PR2','PRT202':'PR2','PRT203':'PR2','PRT204':'PR2','PRT205':'PR2',
+  'RA':'TDC','RF':'TDC','RM':'TDC',
+  'SC01':'PE','SG01':'PR1','SGF2':'PR2','SH301':'TDC','SH302':'TDC',
+  'SP01':'PR1','SP201':'PR2','SPF2':'PR2','SS':'TDC',
+  'ST01':'CON1','ST03':'CON1','ST04':'CON1',
+  'ST201':'CON2','ST203':'CON2','ST204':'CON2',
+  'WD02':'GL','WD201':'CON2'
+};
+
+// ══════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════
+const PREV_AVG=539207, HIGH=5000;
+const MO=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const GS_RP='https://script.google.com/macros/s/AKfycbxWa1KbIgjV-Xv7bO42twWh_f1FAH5d0BZTBNMykRZTzReNFG949J3VHLGPkNWy21vK/exec';
+const GS_AP='https://script.google.com/macros/s/AKfycbxjjdPA-6sQxKydBN52nDY0llOaLOZU8xWMNw3zdk7qasaQAc6WDsDYI_2oWkdrqEiJ/exec';
+const CL={b:'#0078d4',b2:'rgba(0,120,212,.15)',r:'#c42b1c',r2:'rgba(196,43,28,.15)',
+  g:'#107c10',g2:'rgba(16,124,16,.15)',o:'#ca5010',p:'#7719aa',t:'#038387',
+  arr:['#0078d4','#107c10','#ca5010','#7719aa','#038387','#c42b1c','#825c28','#004578','#498205','#00b7c3']};
+
+// ══════════════════════════════
+//  STATE
+// ══════════════════════════════
+let allRP=[],allAP=[],filtD=[],tableD=[];
+let targets={};
+let charts={};
+let selType='all';
+let selYr=new Set(['__all__']),selMo=new Set(['__all__']),selDept=new Set(['__all__']),selMach=new Set(['__all__']);
+let fFrom='',fTo='',srchQ='';
+let sortC='date',sortD='desc';
+let msdI={year:[],month:[],dept:[],mach:[]};
+let chipRMs=[];
+
+// ══════════════════════════════
+//  INIT
+// ══════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  try{const t=localStorage.getItem('tgts');if(t)targets=JSON.parse(t);}catch(e){}
+  const rp=localStorage.getItem('gs_rp')||GS_RP;
+  const ap=localStorage.getItem('gs_ap')||GS_AP;
+  try{document.getElementById('gsRp').value=rp;}catch(e){}
+  try{document.getElementById('gsAp').value=ap;}catch(e){}
+  document.addEventListener('click',e=>{
+    ['year','month','dept','mach'].forEach(k=>{
+      const w=document.getElementById('msd-'+k);
+      if(w&&!w.contains(e.target))document.getElementById('msd-'+k+'-panel').classList.remove('open');
+    });
+  });
+  updHdrH();
+  if(rp||ap)autoLoad(rp,ap);
+});
+
+function updHdrH(){
+  const h=document.getElementById('hdrEl');
+  if(h)document.documentElement.style.setProperty('--hdr-h',h.offsetHeight+'px');
+  setTimeout(()=>{const h2=document.getElementById('hdrEl');if(h2)document.documentElement.style.setProperty('--hdr-h',h2.offsetHeight+'px');},200);
+}
+
+// ══════════════════════════════
+//  CAUSE PARSER
+// ══════════════════════════════
+function parseCause(raw){
+  if(!raw)return{machine:'',cause:'',causeArr:[],problemJo:''};
+  const s=String(raw).trim();
+  const pi=s.lastIndexOf('+');
+  let left=s,pJo='';
+  if(pi>0){
+    const right=s.slice(pi+1).trim();
+    if(/^(JO)?\d+/.test(right)){
+      pJo=(right.replace(/^JO/i,'').match(/^\d+/)||[''])[0];
+      left=s.slice(0,pi).trim();
+    }
+  }
+  const parts=left.split('-').map(p=>p.trim()).filter(Boolean);
+  const mach=parts[0]||'';
+  const causeArr=parts.slice(1);
+  return{machine:mach,cause:causeArr.join(' / '),causeArr,problemJo:pJo};
+}
+
+function getDept(mach){
+  if(!mach)return'';
+  const m=mach.toUpperCase().trim();
+  if(MDEPT[m])return MDEPT[m];
+  // longest prefix match
+  let best='',bestLen=0;
+  for(const[k,v]of Object.entries(MDEPT)){if(m.startsWith(k)&&k.length>bestLen){best=v;bestLen=k.length;}}
+  return best;
+}
+
+// ══════════════════════════════
+//  DATE PARSER
+// ══════════════════════════════
+function pd(v){
+  if(!v)return null;
+  if(v instanceof Date)return isNaN(v.getTime())?null:v;
+  if(typeof v==='string'&&v.startsWith('__DATE__')){
+    const p=v.slice(8).split('/');return new Date(+p[0],+p[1]-1,1);
+  }
+  // Try common string formats: yyyy-mm-dd, dd-mm-yy, dd/mm/yyyy
+  if(typeof v==='string'){
+    // ISO format
+    const iso=new Date(v);if(!isNaN(iso.getTime()))return iso;
+    // dd-mm-yy or dd/mm/yyyy
+    const sep=v.includes('-')?'-':'/';
+    const pts=v.split(sep).map(Number);
+    if(pts.length===3){
+      const[p0,p1,p2]=pts;
+      if(p0>31||p1>12)return null; // invalid
+      const yr=p2<100?(p2>=50?1900+p2:2000+p2):p2;
+      return new Date(yr,p1-1,p0);
+    }
+  }
+  const d=new Date(v);return isNaN(d.getTime())?null:d;
+}
+
+// ══════════════════════════════
+//  PARSE REPLAN
+// ══════════════════════════════
+function parseRP(headers,rows){
+  const hd=headers.map(h=>String(h||'').toLowerCase().trim());
+  const fi=k=>hd.findIndex(h=>h===k);
+  const iDate=fi('date'),iJo=fi('jo'),iCode=fi('code');
+  const iComp=Math.max(fi('compnt'),fi('component'),fi('comp'));
+  const iCause=fi('cause'),iQsh=fi('qtysh'),iQbx=fi('qtybx'),iVal=fi('val'),iChk=fi('check');
+  const g=(r,i)=>i>=0?r[i]:undefined;
+  return rows.map(r=>{
+    const d=pd(g(r,iDate));
+    const cp=parseCause(g(r,iCause));
+    const val=parseFloat(g(r,iVal))||0;
+    if(!val&&!g(r,iJo))return null;
+    return{
+      type:'replan',date:d,year:d?d.getFullYear():0,month:d?d.getMonth()+1:0,
+      jo:String(g(r,iJo)||'').trim(),code:String(g(r,iCode)||'').trim(),
+      compnt:String(g(r,iComp)!==undefined?g(r,iComp):g(r,iCode)||'').trim(),
+      machine:cp.machine,cause:cp.cause,causeArr:cp.causeArr,problemJo:cp.problemJo,
+      dept:getDept(cp.machine),
+      qtySh:parseFloat(g(r,iQsh))||0,qtyBx:parseFloat(g(r,iQbx))||0,
+      val,check:parseInt(g(r,iChk))||0
+    };
+  }).filter(Boolean);
+}
+
+// ══════════════════════════════
+//  PARSE ADDPAPER
+// ══════════════════════════════
+function parseAP(headers,rows){
+  const hd=headers.map(h=>String(h||'').toLowerCase().trim());
+  const fi=k=>hd.findIndex(h=>h===k);
+  const iDate=fi('date'),iJo=fi('jo'),iCode=fi('code'),iSh=fi('sh');
+  const iCause=fi('cause'),iDept=fi('dept'),iChk=fi('check'),iVal=fi('val');
+  const g=(r,i)=>i>=0?r[i]:undefined;
+  return rows.map(r=>{
+    const d=pd(g(r,iDate));
+    const sh=parseFloat(g(r,iSh))||0;
+    let val=parseFloat(g(r,iVal));
+    if(isNaN(val)||typeof g(r,iVal)==='string')val=sh*3;
+    if(!val&&!g(r,iJo))return null;
+    const causeStr=String(g(r,iCause)||'').trim();
+    return{
+      type:'addpaper',date:d,year:d?d.getFullYear():0,month:d?d.getMonth()+1:0,
+      jo:String(g(r,iJo)||'').trim(),code:String(g(r,iCode)||'').trim(),
+      compnt:String(g(r,iCode)||'').trim(),
+      sh,cause:causeStr,causeArr:causeStr?[causeStr]:[],
+      dept:String(g(r,iDept)||'').trim(),
+      machine:'',problemJo:'',qtySh:sh,qtyBx:0,
+      val,check:parseInt(g(r,iChk))||0
+    };
+  }).filter(Boolean);
+}
+
+// ══════════════════════════════
+//  GS FETCH
+// ══════════════════════════════
+async function gfetch(url,ms=28000){
+  const c=new AbortController();
+  const t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal,redirect:'follow'});clearTimeout(t);return r.json();}
+  catch(e){clearTimeout(t);throw e;}
+}
+
+async function fetchRP(url,prog){
+  let page=0,headers=[],rows=[];
+  while(true){
+    const j=await gfetch(url+'?page='+page);
+    if(!j.rpall||j.rpall.length<2)break;
+    if(page===0)headers=j.rpall[0];
+    const sl=j.rpall.slice(page===0?1:0);
+    rows.push(...sl);
+    if(prog)prog(rows.length,'RP');
+    if(sl.length<(j.pageSize||5000))break;
+    page++;
+  }
+  return{headers,rows};
+}
+
+async function fetchAP(url,prog){
+  let page=0,headers=[],rows=[];
+  while(true){
+    const j=await gfetch(url+'?page='+page);
+    if(!j.apall||j.apall.length===0)break;
+    if(page===0)headers=j.apall[0];
+    const sl=j.apall.slice(page===0?1:0);
+    rows.push(...sl);
+    if(prog)prog(rows.length,'AP');
+    if(sl.length<(j.pageSize||5000))break;
+    page++;
+  }
+  return{headers,rows};
+}
+
+async function autoLoad(rpUrl,apUrl){
+  if(!rpUrl&&!apUrl)return;
+  showLoading();
+  try{
+    if(rpUrl){
+      const{headers,rows}=await fetchRP(rpUrl,(n,s)=>setLMsg(s+': '+n.toLocaleString()+' rows...'));
+      allRP=parseRP(headers,rows);
+    }
+    if(apUrl){
+      const{headers,rows}=await fetchAP(apUrl,(n,s)=>setLMsg(s+': '+n.toLocaleString()+' rows...'));
+      allAP=parseAP(headers,rows);
+    }
+    localStorage.setItem('gs_rp',rpUrl);
+    localStorage.setItem('gs_ap',apUrl);
+    setGsSt('✅ Replan '+allRP.length+' | AddPaper '+allAP.length+' รายการ');
+    onLoaded();
+    setTimeout(closeSrc,600);
+  }catch(e){
+    showErr(e.message);
+    setGsSt('❌ '+e.message,true);
+  }
+}
+
+async function loadGS(){
+  const rp=document.getElementById('gsRp').value.trim();
+  const ap=document.getElementById('gsAp').value.trim();
+  if(!rp&&!ap){setGsSt('❌ กรุณาใส่ URL อย่างน้อย 1 อัน',true);return;}
+  allRP=[];allAP=[];
+  await autoLoad(rp,ap);
+}
+
+// ══════════════════════════════
+//  EXCEL
+// ══════════════════════════════
+function readXL(inp){
+  const f=inp.files[0];if(!f)return;
+  setXlSt('⏳ กำลังอ่านไฟล์...');
+  const rd=new FileReader();
+  rd.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary',cellDates:true});
+      const rpSh=wb.SheetNames.find(n=>/^replan/i.test(n)||/^rpall/i.test(n));
+      const apSh=wb.SheetNames.find(n=>/^apall/i.test(n)||/^addpaper/i.test(n));
+      if(rpSh){
+        const rs=XLSX.utils.sheet_to_json(wb.Sheets[rpSh],{header:1,raw:false,dateNF:'yyyy-mm-dd'});
+        if(rs.length>1){const hd=rs[0];const dr=rs.slice(1).map(r=>{while(r.length<hd.length)r.push('');return r;});allRP=parseRP(hd,dr);}
+      }
+      if(apSh){
+        const rs=XLSX.utils.sheet_to_json(wb.Sheets[apSh],{header:1,raw:false,dateNF:'yyyy-mm-dd'});
+        if(rs.length>1){const hd=rs[0];const dr=rs.slice(1).map(r=>{while(r.length<hd.length)r.push('');return r;});allAP=parseAP(hd,dr);}
+      }
+      setXlSt('✅ Replan '+allRP.length+' | AddPaper '+allAP.length+' รายการ');
+      onLoaded();setTimeout(closeSrc,600);
+    }catch(ex){setXlSt('❌ '+ex.message,true);}
+  };
+  rd.readAsBinaryString(f);
+}
+function dzOver(e){e.preventDefault();document.getElementById('dz').classList.add('ov2');}
+function dzLeave(){document.getElementById('dz').classList.remove('ov2');}
+function dzDrop(e){e.preventDefault();dzLeave();const f=e.dataTransfer.files[0];if(f)readXL({files:[f]});}
+
+// ══════════════════════════════
+//  ON DATA LOADED
+// ══════════════════════════════
+function onLoaded(){
+  setDataInfo();buildFL();applyF();
+}
+function setDataInfo(){
+  const all=[...allRP,...allAP];
+  const ds=all.map(r=>r.date).filter(Boolean).sort((a,b)=>a-b);
+  const rng=ds.length?'  '+fd(ds[0])+' – '+fd(ds[ds.length-1]):'';
+  document.getElementById('dataInfo').textContent='Replan '+allRP.length+' | AddPaper '+allAP.length+' รายการ'+rng;
+}
+function fd(d){return d?d.toLocaleDateString('th-TH',{day:'2-digit',month:'2-digit',year:'2-digit'}):'—';}
+
+// ══════════════════════════════
+//  FILTER LISTS
+// ══════════════════════════════
+function buildFL(){
+  const all=[...allRP,...allAP];
+  msdI.year=[...new Set(all.map(r=>r.year).filter(Boolean))].sort().map(String);
+  msdI.month=[...new Set(all.map(r=>r.month).filter(Boolean))].sort((a,b)=>a-b).map(String);
+  msdI.dept=[...new Set(all.map(r=>r.dept).filter(Boolean))].sort();
+  msdI.mach=[...new Set(allRP.map(r=>r.machine).filter(Boolean))].sort();
+  ['year','month','dept','mach'].forEach(k=>{renderMSD(k);updMSDBtn(k);});
+}
+
+// ══════════════════════════════
+//  APPLY FILTERS
+// ══════════════════════════════
+function applyF(){
+  fFrom=document.getElementById('fFrom').value;
+  fTo=document.getElementById('fTo').value;
+  const pool=selType==='replan'?[...allRP]:selType==='addpaper'?[...allAP]:[...allRP,...allAP];
+  filtD=pool.filter(r=>{
+    if(!selYr.has('__all__')&&!selYr.has(String(r.year)))return false;
+    if(!selMo.has('__all__')&&!selMo.has(String(r.month)))return false;
+    if(!selDept.has('__all__')&&!selDept.has(r.dept))return false;
+    if(!selMach.has('__all__')&&!selMach.has(r.machine))return false;
+    if(fFrom&&r.date&&r.date<new Date(fFrom))return false;
+    if(fTo&&r.date){const d=new Date(fTo);d.setHours(23,59,59);if(r.date>d)return false;}
+    return true;
+  });
+  renderChips();updateSB();renderAll();updHdrH();
+}
+
+function setType(t,btn){
+  selType=t;document.querySelectorAll('.tt').forEach(b=>b.classList.remove('on'));btn.classList.add('on');applyF();
+}
+function resetF(){
+  selType='all';
+  selYr=new Set(['__all__']);selMo=new Set(['__all__']);selDept=new Set(['__all__']);selMach=new Set(['__all__']);
+  fFrom='';fTo='';srchQ='';
+  document.getElementById('fFrom').value='';document.getElementById('fTo').value='';
+  document.querySelectorAll('.tt').forEach((b,i)=>b.classList.toggle('on',i===0));
+  ['year','month','dept','mach'].forEach(k=>{renderMSD(k);updMSDBtn(k);});applyF();
+}
+
+// ══════════════════════════════
+//  MULTI-SELECT
+// ══════════════════════════════
+const SM={year:()=>selYr,month:()=>selMo,dept:()=>selDept,mach:()=>selMach};
+function toggleMSD(k,e){
+  e.stopPropagation();
+  const p=document.getElementById('msd-'+k+'-panel');
+  const was=p.classList.contains('open');
+  ['year','month','dept','mach'].forEach(x=>document.getElementById('msd-'+x+'-panel').classList.remove('open'));
+  if(!was){p.classList.add('open');renderMSD(k);}
+}
+function renderMSD(k,q=''){
+  const items=msdI[k]||[];const sel=SM[k]();const all=sel.has('__all__');
+  const filtered=q?items.filter(v=>v.toLowerCase().includes(q.toLowerCase())):items;
+  const lbl=k==='month'?v=>MO[+v-1]+' ('+v+')':v=>v;
+  document.getElementById('msd-'+k+'-list').innerHTML=filtered.map(v=>
+    '<label class="msd-item"><input type="checkbox" '+(all||sel.has(v)?'checked':'')+' onchange="chkMSD(\''+k+'\',\''+v+'\',this.checked)"><span>'+lbl(v)+'</span></label>'
+  ).join('');
+}
+function chkMSD(k,v,chk){
+  const sel=SM[k]();sel.delete('__all__');
+  chk?sel.add(v):sel.delete(v);
+  if(sel.size===0||sel.size===msdI[k].length){sel.clear();sel.add('__all__');}
+  updMSDBtn(k);applyF();
+}
+function allMSD(k){const s=SM[k]();s.clear();s.add('__all__');renderMSD(k);updMSDBtn(k);applyF();}
+function clrMSD(k){const s=SM[k]();s.clear();renderMSD(k);updMSDBtn(k);applyF();}
+function updMSDBtn(k){
+  const sel=SM[k]();const txt=document.getElementById('msd-'+k+'-txt');
+  const lbl=k==='month'?v=>MO[+v-1]:v=>v;
+  if(sel.has('__all__')||sel.size===0)txt.innerHTML='ทั้งหมด';
+  else if(sel.size===1)txt.textContent=lbl([...sel][0]);
+  else txt.innerHTML=lbl([...sel][0])+' <span class="msd-cnt">'+sel.size+'</span>';
+}
+
+// ══════════════════════════════
+//  CHIPS
+// ══════════════════════════════
+function renderChips(){
+  chipRMs=[];const chips=[];
+  if(selType!=='all'){const t=selType;chips.push({l:'ประเภท: '+(t==='replan'?'Replan':'AddPaper'),rm:()=>{selType='all';document.querySelectorAll('.tt').forEach((b,i)=>b.classList.toggle('on',i===0));applyF();}});}
+  const kL={year:'ปี',month:'เดือน',dept:'แผนก',mach:'เครื่องจักร'};
+  ['year','month','dept','mach'].forEach(k=>{
+    const sel=SM[k]();
+    if(!sel.has('__all__')&&sel.size>0){
+      const lb=k==='month'?[...sel].map(v=>MO[+v-1]).join(', '):[...sel].join(', ');
+      const kk=k;chips.push({l:kL[k]+': '+lb,rm:()=>allMSD(kk)});
+    }
+  });
+  if(fFrom||fTo){chips.push({l:'วัน: '+(fFrom||'*')+' → '+(fTo||'*'),rm:()=>{fFrom='';fTo='';document.getElementById('fFrom').value='';document.getElementById('fTo').value='';applyF();}});}
+  chipRMs=chips.map(c=>c.rm);
+  document.getElementById('chips').innerHTML=chips.map((c,i)=>'<div class="chip">'+c.l+'<button class="chip-x" onclick="chipRMs['+i+']()">&times;</button></div>').join('');
+}
+
+// ══════════════════════════════
+//  SIDEBAR
+// ══════════════════════════════
+function getYMs(){const s=new Set();filtD.forEach(r=>{if(r.year&&r.month)s.add(r.year+'-'+String(r.month).padStart(2,'0'));});return[...s].sort();}
+function getTgt(ym){return parseFloat(targets[ym])||0;}
+function updateSB(){
+  const tot=filtD.reduce((s,r)=>s+r.val,0);
+  const hCnt=filtD.filter(r=>r.val>=HIGH).length;
+  const hVal=filtD.filter(r=>r.val>=HIGH).reduce((s,r)=>s+r.val,0);
+  const nCnt=filtD.filter(r=>r.check===0).length;
+  const nVal=filtD.filter(r=>r.check===0).reduce((s,r)=>s+r.val,0);
+  const yms=getYMs();const tgt=yms.reduce((s,ym)=>s+getTgt(ym),0);
+  const rp=filtD.filter(r=>r.type==='replan').length;
+  const ap=filtD.filter(r=>r.type==='addpaper').length;
+  document.getElementById('sc-total').textContent=fmt(tot);
+  document.getElementById('sc-total-sub').textContent='บาท รวม '+fmt2(filtD.length)+' รายการ';
+  if(tgt>0){const p=((tot-tgt)/tgt*100).toFixed(1);const ov=tot>tgt;document.getElementById('sc-total-badge').innerHTML='<div class="sc-badge '+(ov?'b-over':'b-under')+'">'+(ov?'▲':'▼')+' '+Math.abs(p)+'% vs Target</div>';}
+  else document.getElementById('sc-total-badge').innerHTML='';
+  document.getElementById('sc-target').textContent=tgt>0?fmt(tgt):'—';
+  document.getElementById('sc-target-sub').textContent=yms.length?(yms.length+' เดือน | เฉลี่ย '+fmt(tgt/yms.length)+'/เดือน'):'ยังไม่ได้ตั้งค่า';
+  document.getElementById('sc-count').textContent=fmt2(filtD.length);
+  document.getElementById('sc-count-sub').textContent='Replan '+fmt2(rp)+' | AddPaper '+fmt2(ap);
+  document.getElementById('sc-high').textContent=fmt2(hCnt);
+  document.getElementById('sc-high-sub').textContent='มูลค่ารวม '+fmt(hVal)+' บาท';
+  document.getElementById('sc-new').textContent=fmt2(nCnt);
+  document.getElementById('sc-new-sub').textContent='มูลค่า '+fmt(nVal)+' บาท';
+}
+
+// ══════════════════════════════
+//  TARGET MODAL
+// ══════════════════════════════
+function openTgt(){
+  const yrs=[...new Set([...allRP,...allAP].map(r=>r.year).filter(Boolean))].sort();
+  if(!yrs.length)yrs.push(new Date().getFullYear());
+  document.getElementById('yrTabs').innerHTML=yrs.map((y,i)=>'<button class="btn sm '+(i===0?'pri':'')+'" onclick="showTgtYr('+y+',this)">'+y+'</button>').join('');
+  showTgtYr(yrs[0]);
+  document.getElementById('tgtOv').classList.remove('hid');
+}
+function showTgtYr(yr,btn){
+  document.querySelectorAll('#yrTabs .btn').forEach(b=>b.classList.remove('pri'));
+  if(btn)btn.classList.add('pri');
+  const rows=Array.from({length:12},(_,i)=>{
+    const m=i+1,ym=yr+'-'+String(m).padStart(2,'0');
+    const v=targets[ym]||'';
+    const sum=filtD.filter(r=>r.year===yr&&r.month===m).reduce((s,r)=>s+r.val,0);
+    const pct=v&&sum?((sum-v)/v*100).toFixed(1):'';
+    return'<tr><td>'+MO[i]+' '+yr+'</td><td><input type="number" class="tgt-in" data-ym="'+ym+'" value="'+v+'" placeholder="0"></td><td style="font-size:10px;color:var(--g5)">'+(sum?fmt(sum)+' บาท'+(pct?' ('+( +pct>0?'+':'')+pct+'%)' :''):'—')+'</td></tr>';
+  });
+  document.getElementById('tgtGrid').innerHTML='<table class="tgt-tbl"><thead><tr><th>เดือน</th><th>Target (บาท)</th><th>จริง (ตาม filter)</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+}
+function saveTgt(){
+  document.querySelectorAll('.tgt-in').forEach(inp=>{
+    const ym=inp.dataset.ym,val=parseFloat(inp.value)||0;
+    if(val>0)targets[ym]=val;else delete targets[ym];
+  });
+  localStorage.setItem('tgts',JSON.stringify(targets));
+  closeTgt();updateSB();buildMonthly();
+}
+function closeTgt(){document.getElementById('tgtOv').classList.add('hid');}
+
+// ══════════════════════════════
+//  RENDER ALL
+// ══════════════════════════════
+function renderAll(){
+  if(!allRP.length&&!allAP.length){
+    document.getElementById('main').innerHTML='<div class="card"><div class="empty"><div class="empty-ico">📊</div><div class="empty-ttl">ยังไม่มีข้อมูล</div><div class="empty-sub">คลิก "โหลดข้อมูล" เพื่อเริ่มต้น</div><button class="btn pri" onclick="openSrc()" style="margin-top:6px">📁 โหลดข้อมูล</button></div></div>';
+    return;
+  }
+  document.getElementById('main').innerHTML=`
+    <div class="card" id="cM"><div class="card-hdr"><div><div class="card-ttl">📈 มูลค่ารายเดือน</div><div class="card-sub">แท่ง = มูลค่า &nbsp;|&nbsp; เส้นสีส้ม = Avg ปีก่อน (539,207) &nbsp;|&nbsp; เส้นสีเขียว = Target (คลิกแท่งเพื่อ filter)</div></div></div><div class="card-body"><div class="chart-wrap" style="height:220px"><canvas id="chM"></canvas></div></div></div>
+    <div class="chart-grid">
+      <div class="card"><div class="card-hdr"><div class="card-ttl">🏭 มูลค่าตามแผนก</div></div><div class="card-body"><div class="chart-wrap" style="height:210px"><canvas id="chD"></canvas></div></div></div>
+      <div class="card"><div class="card-hdr"><div class="card-ttl">🏆 Top 10 มูลค่าสูงสุด</div></div><div class="card-body"><div class="chart-wrap" style="height:210px"><canvas id="chT"></canvas></div></div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="card"><div class="card-hdr"><div class="card-ttl">📊 Pareto — สาเหตุ vs จำนวนครั้ง</div></div><div class="card-body"><div class="chart-wrap" style="height:210px"><canvas id="chPC"></canvas></div></div></div>
+      <div class="card"><div class="card-hdr"><div class="card-ttl">💰 Pareto — สาเหตุ vs มูลค่า</div></div><div class="card-body"><div class="chart-wrap" style="height:210px"><canvas id="chPV"></canvas></div></div></div>
+    </div>
+    <div class="card">
+      <div class="tbl-toolbar">
+        <div class="srch-wrap"><input type="text" placeholder="ค้นหา JO, component, สาเหตุ, แผนก..." id="srchIn" oninput="onSrch(this.value)"><button onclick="onSrch('')">✕</button></div>
+        <span class="tbl-cnt" id="tblCnt"></span>
+        <button class="btn sm" onclick="expCSV()">⬇ CSV</button>
+      </div>
+      <div class="tw"><table>
+        <thead><tr>
+          <th onclick="srt('date')">วันที่</th>
+          <th onclick="srt('jo')">JO ใหม่</th>
+          <th onclick="srt('compnt')">Component</th>
+          <th onclick="srt('problemJo')">JO ปัญหา</th>
+          <th onclick="srt('machine')">เครื่องจักร</th>
+          <th onclick="srt('cause')">สาเหตุ</th>
+          <th onclick="srt('dept')">แผนก</th>
+          <th onclick="srt('month')">เดือน/ปี</th>
+          <th onclick="srt('val')" class="tr">มูลค่า (฿)</th>
+          <th>สถานะ</th>
+        </tr></thead>
+        <tbody id="tblBody"></tbody>
+        <tfoot id="tblFoot"></tfoot>
+      </table></div>
+    </div>`;
+  setTimeout(()=>{buildMonthly();buildDept();buildTop10();buildPareto('chPC','cnt');buildPareto('chPV','val');renderTable();},40);
+}
+
+// ══════════════════════════════
+//  CHARTS
+// ══════════════════════════════
+function dch(k){if(charts[k]){try{charts[k].destroy();}catch(e){}charts[k]=null;}}
+
+function buildMonthly(){
+  dch('m');const ctx=document.getElementById('chM');if(!ctx)return;
+  const ym={};
+  filtD.forEach(r=>{if(!r.year||!r.month)return;const k=r.year+'-'+String(r.month).padStart(2,'0');ym[k]=(ym[k]||0)+r.val;});
+  const keys=Object.keys(ym).sort();
+  const labels=keys.map(k=>{const[y,m]=k.split('-');return MO[+m-1]+"'"+y.slice(2);});
+  const vals=keys.map(k=>ym[k]);
+  const tgts=keys.map(k=>{const t=getTgt(k);return t||null;});
+  const avg=keys.map(()=>PREV_AVG);
+  charts.m=new Chart(ctx,{
+    data:{labels,datasets:[
+      {type:'bar',label:'มูลค่าจริง',data:vals,backgroundColor:CL.b2,borderColor:CL.b,borderWidth:1.5,borderRadius:3,order:3},
+      {type:'line',label:'Avg ปีก่อน ('+fmt(PREV_AVG)+')',data:avg,borderColor:CL.o,borderDash:[6,4],borderWidth:2,pointRadius:0,tension:0,order:1},
+      {type:'line',label:'Target',data:tgts,borderColor:CL.g,borderDash:[3,3],borderWidth:2,pointRadius:3,pointBackgroundColor:CL.g,tension:0,order:0,spanGaps:false}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'top',labels:{font:{size:10},usePointStyle:true,padding:10}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmt(c.raw||0)}`}}},
+      scales:{y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{callback:v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v,font:{size:10}}},x:{grid:{display:false},ticks:{font:{size:9}}}},
+      onClick:(e,el)=>{
+        if(!el.length)return;
+        const k=keys[el[0].index];const[y,m]=k.split('-');
+        selYr.clear();selYr.add(y);selMo.clear();selMo.add(m);
+        ['year','month','dept','mach'].forEach(kk=>{renderMSD(kk);updMSDBtn(kk);});applyF();
+      }
+    }
+  });
+}
+
+function buildDept(){
+  dch('d');const ctx=document.getElementById('chD');if(!ctx)return;
+  const dv={};filtD.forEach(r=>{if(r.dept)dv[r.dept]=(dv[r.dept]||0)+r.val;});
+  const sorted=Object.entries(dv).sort((a,b)=>b[1]-a[1]);
+  charts.d=new Chart(ctx,{
+    type:'bar',
+    data:{labels:sorted.map(([k])=>k),datasets:[{label:'มูลค่า',data:sorted.map(([,v])=>v),backgroundColor:CL.arr.map(c=>c+'33'),borderColor:CL.arr,borderWidth:1.5,borderRadius:3}]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.raw)+' บาท'}}},
+      scales:{y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{callback:v=>v>=1e3?(v/1e3).toFixed(0)+'K':v,font:{size:10}}},x:{grid:{display:false},ticks:{font:{size:10}}}},
+      onClick:(e,el)=>{
+        if(!el.length)return;const dep=sorted[el[0].index][0];
+        selDept.clear();selDept.add(dep);renderMSD('dept');updMSDBtn('dept');applyF();
+      }
+    }
+  });
+}
+
+function buildTop10(){
+  dch('t');const ctx=document.getElementById('chT');if(!ctx)return;
+  const top=[...filtD].sort((a,b)=>b.val-a.val).slice(0,10);
+  const labels=top.map(r=>(r.jo||r.code||'?')+(r.compnt?' / '+r.compnt.slice(0,10):''));
+  const vals=top.map(r=>r.val);
+  charts.t=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[{label:'มูลค่า',data:vals,backgroundColor:vals.map(v=>v>=HIGH?CL.r2:CL.b2),borderColor:vals.map(v=>v>=HIGH?CL.r:CL.b),borderWidth:1.5,borderRadius:3}]},
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.raw)+' บาท'}}},
+      scales:{x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{callback:v=>v>=1e3?(v/1e3).toFixed(0)+'K':v,font:{size:10}}},y:{grid:{display:false},ticks:{font:{size:9}}}}
+    }
+  });
+}
+
+function buildPareto(id,mode){
+  const key='p'+id;dch(key);
+  const ctx=document.getElementById(id);if(!ctx)return;
+  const agg={};
+  filtD.forEach(r=>{
+    const causes=r.causeArr&&r.causeArr.length?r.causeArr:(r.cause?[r.cause]:[]);
+    (causes.length?causes:['ไม่ระบุ']).forEach(c=>{
+      const k=(c||'ไม่ระบุ').trim()||'ไม่ระบุ';
+      if(!agg[k])agg[k]={cnt:0,val:0};agg[k].cnt++;agg[k].val+=r.val;
+    });
+  });
+  const sorted=Object.entries(agg).sort((a,b)=>b[1][mode]-a[1][mode]).slice(0,15);
+  const labels=sorted.map(([k])=>k);
+  const vals=sorted.map(([,v])=>v[mode]);
+  const total=vals.reduce((s,v)=>s+v,0);
+  let cum=0;const pct=vals.map(v=>{cum+=v;return total?(cum/total*100):0;});
+  charts[key]=new Chart(ctx,{
+    data:{labels,datasets:[
+      {type:'bar',label:mode==='cnt'?'จำนวนครั้ง':'มูลค่า',data:vals,backgroundColor:CL.b2,borderColor:CL.b,borderWidth:1.5,borderRadius:3,order:2,yAxisID:'y'},
+      {type:'line',label:'สะสม %',data:pct,borderColor:CL.r,borderWidth:2,pointRadius:2,tension:.1,order:1,yAxisID:'y2'}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{font:{size:10},usePointStyle:true,padding:8}},tooltip:{callbacks:{label:c=>c.dataset.yAxisID==='y2'?'สะสม: '+c.raw.toFixed(1)+'%':c.dataset.label+': '+(mode==='val'?fmt(c.raw):c.raw)}}},
+      scales:{
+        y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{callback:v=>mode==='val'?(v>=1e3?(v/1e3).toFixed(0)+'K':v):v,font:{size:10}}},
+        y2:{position:'right',min:0,max:100,grid:{display:false},ticks:{callback:v=>v+'%',font:{size:10}}},
+        x:{grid:{display:false},ticks:{font:{size:9},maxRotation:30}}
+      },
+      onClick:(e,el)=>{
+        if(!el.length)return;const cause=labels[el[0].index];
+        srchQ=cause;const si=document.getElementById('srchIn');if(si)si.value=cause;renderTable();
+      }
+    }
+  });
+}
+
+// ══════════════════════════════
+//  TABLE
+// ══════════════════════════════
+function renderTable(){
+  const q=srchQ.toLowerCase();
+  tableD=q?filtD.filter(r=>[r.jo,r.compnt,r.code,r.machine,r.cause,r.dept,r.problemJo].some(v=>String(v||'').toLowerCase().includes(q))):[...filtD];
+  tableD.sort((a,b)=>{
+    let av=a[sortC],bv=b[sortC];
+    if(sortC==='date'){av=a.date?a.date.getTime():0;bv=b.date?b.date.getTime():0;}
+    if(typeof av==='string')av=av.toLowerCase();if(typeof bv==='string')bv=bv.toLowerCase();
+    return sortD==='asc'?(av>bv?1:-1):(av<bv?1:-1);
+  });
+  const hl=txt=>{
+    if(!q||!txt)return txt||'';const s=String(txt);const idx=s.toLowerCase().indexOf(q);
+    if(idx<0)return s;return s.slice(0,idx)+'<mark class="hl">'+s.slice(idx,idx+q.length)+'</mark>'+s.slice(idx+q.length);
+  };
+  const LIMIT=500;
+  const tbody=document.getElementById('tblBody');if(!tbody)return;
+  tbody.innerHTML=tableD.slice(0,LIMIT).map(r=>{
+    const hi=r.val>=HIGH,nw=r.check===0;
+    const cls=hi?'rh':nw?'rn':'';
+    const valH=hi?'<span class="tdhi">'+fmt(r.val)+'</span><span class="bhi">HIGH</span>':fmt(r.val);
+    const btp='<span class="btp '+(r.type==='replan'?'rp':'ap')+'">'+(r.type==='replan'?'RP':'AP')+'</span>';
+    const ds=r.date?r.date.toLocaleDateString('th-TH',{day:'2-digit',month:'2-digit',year:'2-digit'}):'—';
+    const myr=r.year&&r.month?MO[r.month-1]+' '+r.year:'—';
+    return'<tr class="'+cls+'"><td>'+ds+'</td><td>'+hl(r.jo)+btp+'</td><td style="max-width:130px;overflow:hidden;text-overflow:ellipsis" title="'+(r.compnt||r.code||'')+'">'+hl(r.compnt||r.code||'')+'</td><td>'+hl(r.problemJo||'')+'</td><td><strong>'+hl(r.machine||'—')+'</strong></td><td style="max-width:160px;overflow:hidden;text-overflow:ellipsis" title="'+(r.cause||'')+'">'+hl(r.cause||'—')+'</td><td>'+hl(r.dept||'—')+'</td><td>'+myr+'</td><td class="tr">'+valH+'</td><td>'+(nw?'<span class="bnw">NEW</span>':'')+'</td></tr>';
+  }).join('');
+  const tfoot=document.getElementById('tblFoot');
+  if(tfoot){const tot=tableD.reduce((s,r)=>s+r.val,0);tfoot.innerHTML='<tr><td colspan="8">รวม '+fmt2(tableD.length)+' รายการ'+(tableD.length>LIMIT?' (แสดง '+LIMIT+' แรก)':'')+'</td><td class="tr">'+fmt(tot)+'</td><td></td></tr>';}
+  const ths=document.querySelectorAll('table th');
+  ths.forEach(th=>th.classList.remove('sa','sd'));
+  const cMap=['date','jo','compnt','problemJo','machine','cause','dept','month','val',''];
+  const ci=cMap.indexOf(sortC);if(ci>=0&&ths[ci])ths[ci].classList.add(sortD==='asc'?'sa':'sd');
+  const cnt=document.getElementById('tblCnt');if(cnt)cnt.textContent=fmt2(tableD.length)+' รายการ';
+}
+function onSrch(q){srchQ=q;const s=document.getElementById('srchIn');if(s)s.value=q;renderTable();}
+function srt(c){if(sortC===c)sortD=sortD==='asc'?'desc':'asc';else{sortC=c;sortD=c==='val'?'desc':'asc';}renderTable();}
+
+// ══════════════════════════════
+//  EXPORT
+// ══════════════════════════════
+function expCSV(){
+  const rows=[['วันที่','JO ใหม่','Component','JO ปัญหา','เครื่องจักร','สาเหตุ','แผนก','ปี','เดือน','มูลค่า','ประเภท','สถานะ']];
+  tableD.forEach(r=>rows.push([r.date?r.date.toLocaleDateString('th-TH'):'',r.jo,r.compnt||r.code||'',r.problemJo||'',r.machine||'',r.cause||'',r.dept||'',r.year||'',r.month||'',r.val,r.type,r.check===0?'ยังไม่ present':'present แล้ว']));
+  const csv=rows.map(r=>r.map(c=>'"'+String(c||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,﻿'+encodeURIComponent(csv);a.download='dashboard_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+
+// ══════════════════════════════
+//  HELPERS
+// ══════════════════════════════
+function fmt(n){return Math.round(n||0).toLocaleString('th-TH');}
+function fmt2(n){return(n||0).toLocaleString('th-TH');}
+function showLoading(){document.getElementById('main').innerHTML='<div class="card"><div class="empty"><div class="spinner"></div><div class="prog-bar"><div class="prog-fill" style="width:40%"></div></div><div class="prog-msg" id="lmsg">กำลังโหลดข้อมูล...</div></div></div>';}
+function setLMsg(m){const e=document.getElementById('lmsg');if(e)e.textContent=m;}
+function showErr(m){document.getElementById('main').innerHTML='<div class="card"><div class="empty"><div class="empty-ico">❌</div><div class="empty-ttl">โหลดไม่สำเร็จ</div><div class="empty-sub" style="color:var(--red)">'+m+'</div><div style="display:flex;gap:7px;margin-top:8px"><button class="btn pri" onclick="loadGS()">🔄 ลองใหม่</button><button class="btn" onclick="openSrc()">📁 ตั้งค่า</button></div></div></div>';}
+function openSrc(){document.getElementById('srcOv').classList.remove('hid');}
+function closeSrc(){document.getElementById('srcOv').classList.add('hid');}
+function srcTab(t,btn){document.querySelectorAll('.stab').forEach(b=>b.classList.remove('on'));btn.classList.add('on');document.getElementById('sp-gs').classList.toggle('on',t==='gs');document.getElementById('sp-xl').classList.toggle('on',t==='xl');}
+function setGsSt(m,e=false){const el=document.getElementById('gs-st');if(el){el.textContent=m;el.style.color=e?'var(--red)':'var(--green)';}}
+function setXlSt(m,e=false){const el=document.getElementById('xl-st');if(el){el.textContent=m;el.style.color=e?'var(--red)':'var(--green)';}}
+</script>
+</body>
+</html>
